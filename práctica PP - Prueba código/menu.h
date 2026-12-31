@@ -3,6 +3,7 @@
 
 typedef struct {
     int modo;
+    int hilos_por_bloque;
     int tipo_problema;
     int num_funciones;
     int num_variables;

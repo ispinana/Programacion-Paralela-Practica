@@ -1,0 +1,129 @@
+--- a/main.c
++++ b/main.c
+@@ -3,6 +3,10 @@
+ #include "menu.h"
+ #include "gradiente.h"
+ #include "casos_prueba.h"
++#include "mediciones.h"
++#ifdef CON_CUDA
++#include "gradiente_cuda.h"
++#endif
+ 
+ int main(void) {
+     OpcionesMenu opciones = mostrar_menu();
+@@ -10,6 +14,7 @@
+     Function *funciones = NULL;
+     double *punto = NULL;
+     double **gradientes = NULL;
++    int estado = 0;
+ 
+     /* CREAR FUNCIONES Y PUNTO SEGUN LO ELEGIDO EN EL MENU */
+     if (opciones.tipo_problema == 1) {
+@@ -53,7 +58,9 @@
+     }
+ 
+     if (opciones.modo == 1) {
++        double inicio = reloj_ms();
+         calcular_gradientes(funciones, num_funciones, punto, gradientes);
++        printf("Tiempo secuencial: %.6f ms\n", reloj_ms() - inicio);
+ 
+     } else if (opciones.modo == 2) {
+         printf("\nAviso: OpenMP todavia no esta implementado.\n");
+@@ -61,7 +68,51 @@
+ 
+         calcular_gradientes(funciones, num_funciones, punto, gradientes);
+     }
+-    
++#ifdef CON_CUDA
++    else if (opciones.modo == 3) {
++        // Mismos datos para comprobar que la GPU resuelve el mismo problema.
++        double **referencia = crear_gradientes(funciones, num_funciones);
++        TiemposCUDA tiempos;
++
++        if (referencia == NULL) {
++            fprintf(stderr, "No se pudo reservar el gradiente de referencia.\n");
++            estado = 1;
++            goto liberar;
++        }
++
++        double inicio = reloj_ms();
++        calcular_gradientes(funciones, num_funciones, punto, referencia);
++        double tiempo_cpu = reloj_ms() - inicio;
++
++        if (calcular_gradientes_cuda(funciones, num_funciones, punto,
++                                     gradientes, opciones.hilos_por_bloque,
++                                     &tiempos) != 0) {
++            liberar_gradientes(referencia, num_funciones);
++            estado = 1;
++            goto liberar;
++        }
++
++        printf("\n=== COMPARACION CPU / GPU ===\n");
++        printf("Bloques: %zu | Hilos por bloque: %d\n",
++               tiempos.bloques, tiempos.hilos_por_bloque);
++        printf("Secuencial: %.6f ms\n", tiempo_cpu);
++        printf("Transferencia CPU -> GPU: %.6f ms\n", tiempos.transferencia_h2d_ms);
++        printf("Computo GPU (kernel): %.6f ms\n", tiempos.computo_ms);
++        printf("Transferencia GPU -> CPU: %.6f ms\n", tiempos.transferencia_d2h_ms);
++        printf("Total CUDA: %.6f ms\n", tiempos.total_ms);
++        if (tiempos.total_ms > 0.0)
++            printf("Speedup total CPU/CUDA: %.3fx\n", tiempo_cpu / tiempos.total_ms);
++
++        int iguales = comprobar_gradientes(funciones, num_funciones,
++                                           referencia, gradientes);
++        liberar_gradientes(referencia, num_funciones);
++        printf("Comprobacion: %s\n", iguales ? "CORRECTA" : "ERROR");
++        if (!iguales) {
++            estado = 1;
++            goto liberar;
++        }
++    }
++#endif
+ 
+     /* MOSTRAR RESULTADOS */
+     printf("\n=== RESULTADOS ===\n");
+@@ -74,9 +125,12 @@
+     }
+ 
+     /* LIBERAR MEMORIA */
++#ifdef CON_CUDA
++liberar:
++#endif
+     liberar_gradientes(gradientes, num_funciones);
+     liberar_funciones(funciones, num_funciones);
+     free(punto);
+-    return 0;
++    return estado;
+ }
+ 
+--- a/menu.c
++++ b/menu.c
+@@ -21,7 +21,18 @@
+ 
+     printf("\n=== MODO DE EJECUCION ===\n");
+     printf("1. Secuencial\n2. OpenMP\n");
++#ifdef CON_CUDA
++    printf("3. CUDA\n");
++    opciones.modo = leer_entero("Elige una opcion: ", 1, 3);
++
++    if (opciones.modo == 3) {
++        opciones.hilos_por_bloque = leer_entero(
++            "Hilos por bloque CUDA (p. ej. 32, 64, 128, 256, 512): ",
++            1, 1024);
++    }
++#else
+     opciones.modo = leer_entero("Elige una opcion: ", 1, 2);
++#endif
+ 
+     printf("\n=== TIPO DE PROBLEMA ===\n");
+     printf("1. Caso basico conocido\n2. Problema personalizado\n");
+--- a/menu.h
++++ b/menu.h
+@@ -3,6 +3,7 @@
+ 
+ typedef struct {
+     int modo;
++    int hilos_por_bloque;
+     int tipo_problema;
+     int num_funciones;
+     int num_variables;

@@ -21,7 +21,18 @@ OpcionesMenu mostrar_menu(void) {
 
     printf("\n=== MODO DE EJECUCION ===\n");
     printf("1. Secuencial\n2. OpenMP\n");
+#ifdef CON_CUDA
+    printf("3. CUDA\n");
+    opciones.modo = leer_entero("Elige una opcion: ", 1, 3);
+
+    if (opciones.modo == 3) {
+        opciones.hilos_por_bloque = leer_entero(
+            "Hilos por bloque CUDA (p. ej. 32, 64, 128, 256, 512): ",
+            1, 1024);
+    }
+#else
     opciones.modo = leer_entero("Elige una opcion: ", 1, 2);
+#endif
 
     printf("\n=== TIPO DE PROBLEMA ===\n");
     printf("1. Caso basico conocido\n2. Problema personalizado\n");
