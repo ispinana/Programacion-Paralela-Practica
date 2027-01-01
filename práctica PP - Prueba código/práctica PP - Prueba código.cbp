@@ -3,34 +3,48 @@
 	<FileVersion major="1" minor="6" />
 	<Project>
 		<Option title="práctica PP - Prueba código" />
+		<Option makefile="Makefile" />
+		<Option makefile_is_custom="1" />
 		<Option pch_mode="2" />
 		<Option compiler="gcc" />
+		<MakeCommands>
+			<Build command="$make -f $makefile $target" />
+			<CompileFile command="$make -f $makefile $target" />
+			<Clean command="$make -f $makefile clean" />
+			<DistClean command="$make -f $makefile clean" />
+			<AskRebuildNeeded command="$make -q -f $makefile $target" />
+			<SilentBuild command="$make -s -f $makefile $target" />
+		</MakeCommands>
 		<Build>
-			<Target title="Debug">
-				<Option output="bin/Debug/práctica PP - Prueba código " prefix_auto="1" extension_auto="1" />
-				<Option object_output="obj/Debug/" />
+			<Target title="secuencial">
+				<Option output="gradientes_cpu" prefix_auto="0" extension_auto="0" />
+				<Option working_dir="." />
+				<Option parameters="secuencial" />
 				<Option type="1" />
 				<Option compiler="gcc" />
-				<Compiler>
-					<Add option="-g" />
-				</Compiler>
 			</Target>
-			<Target title="Release">
-				<Option output="bin/Release/práctica PP - Prueba código " prefix_auto="1" extension_auto="1" />
-				<Option object_output="obj/Release/" />
+			<Target title="openmp">
+				<Option output="gradientes_cpu" prefix_auto="0" extension_auto="0" />
+				<Option working_dir="." />
+				<Option parameters="openmp" />
 				<Option type="1" />
 				<Option compiler="gcc" />
-				<Compiler>
-					<Add option="-O2" />
-				</Compiler>
-				<Linker>
-					<Add option="-s" />
-				</Linker>
+			</Target>
+			<Target title="cuda">
+				<Option output="gradientes_cuda" prefix_auto="0" extension_auto="0" />
+				<Option working_dir="." />
+				<Option parameters="cuda" />
+				<Option type="1" />
+				<Option compiler="gcc" />
 			</Target>
 		</Build>
-		<Compiler>
-			<Add option="-Wall" />
-		</Compiler>
+		<Unit filename="main.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="menu.c">
+			<Option compilerVar="CC" />
+		</Unit>
+		<Unit filename="menu.h" />
 		<Unit filename="casos_prueba.c">
 			<Option compilerVar="CC" />
 		</Unit>
@@ -39,13 +53,29 @@
 			<Option compilerVar="CC" />
 		</Unit>
 		<Unit filename="gradiente.h" />
-		<Unit filename="main.c">
+		<Unit filename="gradiente_omp.c">
 			<Option compilerVar="CC" />
 		</Unit>
-		<Unit filename="menu.c">
-			<Option compilerVar="CC" />
+		<Unit filename="gradiente_omp.h" />
+		<Unit filename="gradiente_cuda.cu">
+			<Option compile="0" />
+			<Option link="0" />
 		</Unit>
-		<Unit filename="menu.h" />
+		<Unit filename="gradiente_cuda.h" />
+		<Unit filename="mediciones.h" />
+		<Unit filename="Makefile" />
+		<Unit filename="test_gradientes.c">
+			<Option compilerVar="CC" />
+			<Option compile="0" />
+			<Option link="0" />
+		</Unit>
+		<Unit filename="benchmark_cuda.c">
+			<Option compilerVar="CC" />
+			<Option compile="0" />
+			<Option link="0" />
+		</Unit>
+		<Unit filename="experimentos_cuda.sh" />
+		<Unit filename="README_CUDA.md" />
 		<Extensions />
 	</Project>
 </CodeBlocks_project_file>

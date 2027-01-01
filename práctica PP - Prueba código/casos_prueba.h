@@ -13,6 +13,9 @@ double *crear_punto_usuario(int num_variables); // Asigna los puntos elegidos po
 
 double **crear_gradientes(Function *funciones, int num_funciones); // Reserva memoria para los gradientes
 
+void mostrar_resultados(const Function *funciones, int cantidad,
+                        const double *punto, double **gradientes);
+
 void liberar_funciones(Function *funciones, int num_funciones); // Libera las funciones
 void liberar_gradientes(double **gradientes, int num_funciones); // Libera los gradientes
 

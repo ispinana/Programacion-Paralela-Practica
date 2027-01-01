@@ -1,0 +1,8 @@
+# Resultados locales del Makefile
+*.o
+/gradientes_cpu
+/gradientes_cuda
+/test_cpu
+/test_cuda
+/benchmark_cuda
+/resultados_cuda*.csv
